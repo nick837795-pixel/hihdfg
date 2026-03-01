@@ -1,0 +1,90 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+// User model for Discord authentication
+model User {
+  id            String    @id @default(cuid())
+  discordId     String    @unique
+  username      String
+  discriminator String
+  avatar        String?
+  email         String?
+  
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+  
+  keys          Key[]
+  tickets       SupportTicket[]
+  botConfig     BotConfig?
+  stats         BotStats?
+}
+
+// License keys for the service
+model Key {
+  id          String   @id @default(cuid())
+  key         String   @unique
+  type        String   // "lifetime", "monthly", "weekly"
+  expiresAt   DateTime?
+  redeemedAt  DateTime?
+  
+  userId      String?
+  user        User?    @relation(fields: [userId], references: [id])
+  
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+// Bot configuration per user
+model BotConfig {
+  id              String   @id @default(cuid())
+  userId          String   @unique
+  user            User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  
+  adMessage       String   @default("")
+  channelIds      String   @default("") // Comma-separated
+  interval        Int      @default(240) // seconds
+  delay           Int      @default(5) // seconds
+  isActive        Boolean  @default(false)
+  
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+}
+
+// Real-time bot statistics
+model BotStats {
+  id                String   @id @default(cuid())
+  userId            String   @unique
+  user              User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  
+  adsSentToday      Int      @default(0)
+  totalAdsSent      Int      @default(0)
+  connectedChannels Int      @default(0)
+  uptime            Float    @default(0) // percentage
+  lastResetDate     DateTime @default(now())
+  
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+}
+
+// Support tickets
+model SupportTicket {
+  id          String   @id @default(cuid())
+  userId      String
+  user        User     @relation(fields: [userId], references: [id])
+  
+  subject     String
+  message     String
+  status      String   @default("open") // "open", "closed", "pending"
+  
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
